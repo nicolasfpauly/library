@@ -33,7 +33,7 @@ static void row_add(int i,const char*s,int n,int len){
     while(n-->0&&p<lib.e[i].name+LIB_NAME)*p++=*s++;
     *p=0;
 }
-enum { SRC_RECORD=1,SRC_LIBRARY,SRC_SAMPLER,SRC_DRUM,SRC_TAPES,NAV_ENTER };
+enum { SRC_RECORD=1,SRC_LIBRARY,SRC_SAMPLER,SRC_DRUM,SRC_LOOPS,SRC_TAPES,NAV_ENTER };
 #define RECORD_DIR "/yaffs2/user/recording"
 /* HK stores the audio portion separately, as headerless mono s16.
    Never reject an attack because it starts with silence. */
@@ -84,8 +84,10 @@ static int playable_folder(const char *name){
     return found;
 }
 #include "snapshot.h"
+#include "../library/loops.h"
 static void browse_scan(int src,int action){
     int i=lib.sel;
+    if(src==SRC_LOOPS){lp_scan();return;}
     if(src==SRC_TAPES){snap_scan(0);return;}
     if(!src){lib_source=0;lib.sel=0;lib_refresh();return;}
     if(!action){

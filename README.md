@@ -1,6 +1,6 @@
 # Library
 
-OP-1 original · Hundekraft 3.4 beta 25 · standard · 0.2.0
+OP-1 original · Hundekraft 3.4 beta 25 · standard · 0.3.0 · experimental
 
 Browse clips, recordings and samples without leaving Tape. Press **Shift + Tape** with the transport stopped. Turn blue to choose a source, then turn green to browse and audition the files.
 
@@ -9,6 +9,19 @@ Browse clips, recordings and samples without leaving Tape. Press **Shift + Tape*
 <img src="images/preview.png" alt="Library showing six clips with durations and Bass LP selected" width="640">
 
 <br>
+
+## Loops
+
+1. Stop Tape and set IN and OUT. Hold **Shift + Lift** for 800 ms until the save starts. Wait for **loop saved**. A shorter tap invokes the original Shift + Lift operation on release, which can cut audio from Tape.
+2. Open **Shift + Tape**, turn blue one step to **Loops** and turn green to browse. **Play** restarts the preview and **Stop** silences it. The four lanes repeat together.
+3. Toggle **T1–T4** to include or mute each lane. Filled numbers show the lanes you will lift. Press **Lift** to arm the selection and return to Tape.
+4. Locate an empty destination and press **Drop** with Tape stopped. The selected lanes return to their original track numbers. **Stop** on Tape cancels a pending selection. A successful Drop consumes it.
+
+Loops uses its own file-backed selection because the stock clipboard accepts a single track or all four. The normal clipboard is separate. A subsequent native Drop can paste its previous contents. Use **Shift + red press** to rename a loop or hold red for two seconds to delete it.
+
+The internal folder `/yaffs2/user/loops` holds up to 64 numbered `.loop` files, subject to free space. Each stores four 44.1 kHz mono 16-bit lanes, silence, relative clip boundaries, BPM and a CRC. Files use about 353 kB per second plus a header. The preview plays at the original speed. Drop leaves the destination tempo and loop points unchanged. No time stretching or USB folders.
+
+A capture is refused if a boundary would create a clip shorter than the firmware minimum. Drop checks the checksum, clip capacity, end of tape and destination audio before writing. A selected lane with no clips is skipped. Existing clips and nonzero audio block a paste on the target lanes. Recovery after an I/O error is best effort. Keep a backup and test on a spare tape before using this on a project.
 
 ## From a sound to an edit
 
@@ -28,7 +41,7 @@ Select **Recording → + New**. Choose the source with Shift + Mic. Use Mic to s
 
 To copy an existing clip from Tape, stop the head over the clip and hold Tape.
 
-Host previews show example files with OG UI Rounded V5 on a 320 × 160 grid.
+The screenshots above show the earlier 0.2.0 layout with example files with OG UI Rounded V5 on a 320 × 160 grid.
 
 ## Install
 
@@ -48,6 +61,7 @@ export TC=/path/to/blackfin-toolchain
 export PYTHON=python3.14
 ./build.sh
 shasum -a 256 -c SHA256SUMS
+sh tests/run.sh
 ```
 
 ## Credits

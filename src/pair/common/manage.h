@@ -9,9 +9,10 @@ static int same_name(const char*a,const char*b){
 }
 static int item_pick(void){
     int i=lib.sel;
-    if(!lib.on||lib.page!=LP_LIST||(lib_source>SRC_RECORD&&lib_source!=SRC_TAPES)||blue_cursor!=lib_source||
+    if(!lib.on||lib.page!=LP_LIST||(lib_source>SRC_RECORD&&lib_source!=SRC_LOOPS&&lib_source!=SRC_TAPES)||blue_cursor!=lib_source||
        i>=lib.n||lib.e[i].len<=0||lib.job||lib.dropping||lib.cmd||navigating)return 0;
     item.src=lib_source;item.idx=lib.e[i].idx;item.skip=page_skip;item.frames=lib.e[i].len;
+    if(item.src==SRC_LOOPS){lib_cat(item.name,lib.e[i].name);lib_pv_stop();return 1;}
     if(item.src==SRC_TAPES){
         if(!i||item.idx<1||item.idx>=LIB_MAX)return 0;
         lib_cat(item.name,lib.e[i].name);return 1;
@@ -26,7 +27,7 @@ static int item_current(void){
     int i=lib.sel;
     return lib.on&&item.src==lib_source&&blue_cursor==lib_source&&i<lib.n&&
         lib.e[i].idx==item.idx&&lib.e[i].len==item.frames&&
-        (!item.src||item.src==SRC_TAPES||(same_name(folder,RECORD_DIR)&&item.skip==page_skip))&&
+        (!item.src||item.src==SRC_LOOPS||item.src==SRC_TAPES||(same_name(folder,RECORD_DIR)&&item.skip==page_skip))&&
         same_name(item.name,item.src==SRC_RECORD?leaf[i]:lib.e[i].name);
 }
 static void rec_refresh(const char*name){
@@ -98,6 +99,7 @@ static void rec_move_start(void){
 static int lib_delete(void){
     if(!item_current())return 0;
     lib_pv_stop();lib_pv_service();
+    if(item.src==SRC_LOOPS)return lp_remove(item.idx);
     if(item.src==SRC_TAPES){
         if(rs_menu||rs_mode||!lib.sel||item.idx<1||item.idx>=LIB_MAX)return 0;
         snap_name(item.idx);
@@ -124,6 +126,11 @@ static void lib_ren_done(const char *text,int ok){
         if(item.idx<1||item.idx>8||lib_nm[0]==' '||blen(lib_nm)>10){op1_toast("check name");return;}
         snap_label(item.idx,lib_nm);
         op1_toast(same_name(snap_names[item.idx],lib_nm)?"renamed":"not renamed");return;
+    }
+    if(item.src==SRC_LOOPS){
+        if(lib_taken(lib_nm,item.idx)){op1_toast("name taken");return;}
+        char key[16];lp_key(key,item.idx);op1_setting_set_str(LIB_FEATURE,key,lib_nm);
+        lib_cat(lib.e[lib.sel].name,lib_nm);op1_toast("renamed");return;
     }
     if(item.src==SRC_RECORD){rec_move_start();return;}
     if(lib_taken(lib_nm,item.idx)){op1_toast("name taken");return;}

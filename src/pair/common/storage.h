@@ -292,6 +292,7 @@ static void lib_load_start(int e)
     lib_pv_stop();
     if (lib.e[e].len > LIB_CB_MAX) { op1_toast("max 90 s"); return; }
     if (lib.e[e].len <= 0) { op1_toast("empty"); return; }
+    lp.armed=0;
     lib.idx = lib.e[e].idx; lib.pos = 0; lib.len = lib.e[e].len; lib.fd = -1; lib.slot = 0;
     lib.ch = te.t >= 0 ? te.t : op1_tape_track();
     if (lib.ch < 0 || lib.ch > 3) { op1_toast("no track"); return; }
@@ -302,6 +303,7 @@ static void lib_load_start(int e)
 static void lib_pv_service(void)
 {
     if (!lib.pv || !lib.on || !lib_preview_buffer()) { lib.pv = 0; if (lib.pvfd) { op1_file_close(lib.pvfd - 1); lib.pvfd = 0; } return; }
+    if(lib_source==SRC_LOOPS){lp_preview();return;}
     if (lib.pv_new) {                                    /* PLAY on an entry: from its start */
         lib.pv_new = 0;
         if (lib.pvfd) { op1_file_close(lib.pvfd - 1); lib.pvfd = 0; }
@@ -330,6 +332,7 @@ static void lib_pv_start(void)                           /* key thread */
 }
 static void lib_block(int16_t *l, int16_t *r)                   /* the output hook: 64 samples while previewing */
 {
+    if(lib_source==SRC_LOOPS){lp_mix(l,r);return;}
     int16_t *rb = lib_preview_buffer();
     if (!rb) return;
     for (int i = 0; i < 64; i++) {
@@ -355,6 +358,23 @@ static int lib_input(int code, int pressed, int sh)
         if(code==0x3C){op1_edit_owns_turns(0);lib_open_req(LC_REN_COMMIT);}
         else if(code==0x3D){lib_edit_name[0]=0;lib_ren_cursor=0;op1_screen_redraw();}
         else if(code!=0x3B)rename_cancel();
+        return 1;
+    }
+    if(lib_source==SRC_LOOPS){
+        if(code>=6&&code<=9){lp.mask^=1<<(code-6);op1_screen_redraw();}
+        else if(code==0x0a){
+            if(!lp.mask)op1_toast("select tracks");
+            else if(lib.sel<lib.n){
+                lp.armed=lib.e[lib.sel].idx;lp.channels=lp.mask;
+                lib_pv_stop();lib_open_req(LC_CLOSE);op1_toast("loop lifted");
+            }
+        }else if(code==0x22)lib_pv_start();
+        else if(code==0x23)lib_pv_stop();
+        else if(code==0x2f)lib_open_req(LC_CLOSE);
+        else if(code==0x3b){lib_show_size=(lib_show_size+1)%3;op1_screen_redraw();}
+        else if(code==0x3e&&sh){if(item_pick())lib_open_req(LC_REN);}
+        else if(code==0x3e)red_press();
+        else if(code==0x3d)lib_open_req(LC_RESET);
         return 1;
     }
     if(lib_source==SRC_TAPES){
@@ -428,7 +448,7 @@ static int lib_knob(int knob, int delta)
         }
         lastBlue=now;
         if(n){
-            int dest=clampi((int)blue_cursor+n,0,SRC_DRUM);
+            int dest=lp_source(clampi(lp_row(blue_cursor)+n,0,5));
             if(dest!=blue_cursor){lib.pv=0;blue_cursor=(uint8_t)dest;op1_screen_redraw();}
         }
         return 1;
@@ -451,6 +471,7 @@ static int lib_knob(int knob, int delta)
     if(lib.page!=LP_LIST)return 1;
 
     if(knob!=1||!lib.n)return 1;
+    if(lib_source==SRC_LOOPS)op1_screen_redraw();
     int k=lib.sel+st;lib.sel=(uint8_t)(k<0?0:k>=lib.n?lib.n-1:k);lib_pv_stop();lib_pv_start();return 1;
 }
 static int lib_s_key(int code)                           /* S1 / S2 / S3 with the editor open: 1 */
