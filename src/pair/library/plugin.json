@@ -1,0 +1,14 @@
+{
+  "name": "library",
+  "kind": "feature",
+  "symbol": "FEATURE_library",
+  "sources": [
+    "library.c"
+  ],
+  "loadable": true,
+  "author": "pcppcp (op1r), Hundekraft; direct browser prototype by nfpafk",
+  "version": "0.1.0",
+  "claims": [
+    "key:tape:shift+tape"
+  ]
+}
