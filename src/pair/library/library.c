@@ -14,8 +14,6 @@ static volatile int returning;
 static int local_busy(void){
  return returning||lib.on||lib_direct||lib.job||lib.cmd||lib.dropping||req||opening_list||edit_request||recording_busy()||lib_save_pending;
 }
-static int clip_busy(void){return local_busy()||(editor&&editor->busy());}
-
 static void back(void){returning=1;}
 static void browse(void){if(!local_busy()){lib_prepare_list();req=3;}}
 static int ensure_audio(void){
@@ -23,21 +21,6 @@ static int ensure_audio(void){
  return hooked;
 }
 static const LibraryAPI api={sizeof api,1,local_busy,ensure_audio,back,browse};
-#ifndef OP1_HOST
-static void clip_disk(int in,const kn_fat_dev_t *dev){
- if(in){inbox_read(dev);clips_read(dev);}
- else exchange_out(dev);
-}
-#endif
-static void import_service(void){
- if(added&&lib.on&&lib.page==LP_LIST&&lib_source<=SRC_LIBRARY&&!lib.cmd&&!edit_request){
-  navigating=1;lib_pv_stop();lib_pv_service();
-  if(lib_source)browse_scan(lib_source,2);else lib_refresh();
-  navigating=0;op1_screen_redraw();
- }
- added=0;
-}
-
 static void handoff(void){
  if(!edit_request)return;
  edit_request=0;
@@ -150,9 +133,6 @@ static void lib_service(void)
 }
 static int input(const op1_input *in)
 {
-#ifndef OP1_HOST
- if(kn_bank_busy())return 0;
-#endif
  if(in->type==OP1_IN_KEY&&in->code==KEY_SHIFT)shift_held=in->pressed;
  if(in->type==OP1_IN_KEY&&in->code==KEY_TAPE&&!in->pressed)tape_held=save_hold_armed=0;
  if(editor&&editor->busy()){
@@ -239,9 +219,6 @@ static void event(int id, int32_t arg)
 
  if(id==OP1_EV_REGISTER){
   published=op1_link_publish("library.ui",1,&api,sizeof api)==0;
-#ifndef OP1_HOST
-  if(kn_nfp_register(0,clip_disk,clip_busy))op1_toast("library disk busy");
-#endif
   return;
  }
  if(id==OP1_EV_BOOT_DONE)bind_pair();
@@ -261,17 +238,13 @@ static void event(int id, int32_t arg)
         save_hold_armed = 0;
         lib_save_prompt_range(1);
     }
-    if(id==OP1_EV_TAPE_SWITCH||id==OP1_EV_BOOT_DONE)detach_reset();
-    if (id == OP1_EV_SERVICE) {import_service();service();}
+
+    if (id == OP1_EV_SERVICE) {service();}
     if (id == OP1_EV_TRANSPORT && op1_tape_transport() != OP1_TAPE_STOPPED) { save_hold_armed = 0; lib_save_abort_direct(); }
     if (id == OP1_EV_TRANSPORT && lib_direct && op1_tape_transport() != OP1_TAPE_STOPPED) { lib_pv_stop(); if (!lib.job) lib_direct_close(); }
     if (id == OP1_EV_TAPE_EDIT) lib_edit(OP1_TAPE_EDIT_OP(arg) == OP1_TAPE_DROP, OP1_TAPE_EDIT_BEFORE(arg));
     if (id == OP1_EV_TAPE_DRAINED) lib_drained();
     if ((id == OP1_EV_MODE && arg != 2) || id == OP1_EV_TAPE_SWITCH || id == OP1_EV_DISK) { edit_request=0;save_hold_armed = 0; lib_save_abort_direct(); opening_list=0;if (req == 3) req = 0; if (lib_direct) lib_direct_close(); }
-    if(id==OP1_EV_DISK){
-        if(arg){detach_reset();}
-        else detach_queue(CYCLES());
-    }
     (void)arg;
 }
 /* ---- screen (Gfx thread): a black cover over the tape screen, then the clip ---- */

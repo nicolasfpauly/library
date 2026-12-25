@@ -117,15 +117,10 @@ static volatile uint8_t shift_held;
 #include "loop.c"
 #include "pair.h"
 #include "inbox.h"
-#ifndef OP1_HOST
-#define EXCHANGE_OUT
-extern int kn_nfp_register(int,void (*)(int,const kn_fat_dev_t*),int (*)(void));
-extern int kn_bank_busy(void);
-#endif
 #include "exchange.h"
 #include "reel_disk.h"
 #include "storage.h"
-#include "detach.h"
+
 #ifdef OP1_HOST
 static int disk_active_test;
 #define TE_USB_ACTIVE disk_active_test
