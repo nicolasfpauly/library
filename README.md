@@ -28,7 +28,7 @@ Select **Recording → + New**. Choose the source with Shift + Mic. Use Mic to s
 
 To copy an existing clip from Tape, stop the head over the clip and hold Tape.
 
-Screens captured from the host renderer with example files. USB disk exchange and recording need testing on the device.
+Host previews show example files with OG UI Rounded V5 on a 320 × 160 grid. USB disk exchange and recording need testing on the device.
 
 ## Install
 
